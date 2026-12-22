@@ -11,6 +11,7 @@ from src.extension_api import (
 
 from .grok_probe import inspect_grok, probe_grok
 from .grok_runtime import GrokCliSessionRuntime
+from .process_tree import executable_names
 from .registration import supported_fields
 
 GROK_RUNTIME = SessionRuntimeDeclaration(
@@ -24,6 +25,6 @@ GROK_RUNTIME = SessionRuntimeDeclaration(
         **supported_fields(DelegatedSessionRuntime, inspect=inspect_grok),
     ),
     **supported_fields(
-        SessionRuntimeDeclaration, executables=("grok",), model_discovery=True,
+        SessionRuntimeDeclaration, executables=executable_names("grok"), model_discovery=True,
     ),
 )

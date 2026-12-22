@@ -355,7 +355,7 @@ def test_group_shutdown_sends_term_before_kill_after_stdin_closes(workspace, mon
         signals.append((pid, signum))
         real(pid, signum)
 
-    monkeypatch.setattr(acp_rpc.os, "killpg", killpg)
+    monkeypatch.setattr(os, "killpg", killpg)
     assert asyncio.run(probe_antigravity(PROVIDER, "carbon"))["ok"]
     wire = records(workspace[2])
     pid = wire[0]["pid"]
@@ -369,9 +369,9 @@ def test_unverified_group_signals_only_the_process(monkeypatch):
     async def scenario():
         process = Mock(pid=321, stderr=None, stdout=asyncio.StreamReader())
         process.wait = AsyncMock(side_effect=[TimeoutError, TimeoutError, 0])
-        monkeypatch.setattr(acp_rpc.os, "getpgid", lambda _pid: 999)
+        monkeypatch.setattr(os, "getpgid", lambda _pid: 999)
         killpg = Mock()
-        monkeypatch.setattr(acp_rpc.os, "killpg", killpg)
+        monkeypatch.setattr(os, "killpg", killpg)
 
         async def ignore(*_):
             pass

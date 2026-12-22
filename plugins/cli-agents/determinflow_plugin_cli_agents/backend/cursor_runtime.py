@@ -10,6 +10,7 @@ from .acp_rpc import AcpDisconnected, AcpRpc, AcpRpcError
 from .cursor_model import configure_cursor_model
 from .cursor_probe import CURSOR_CLI_TIMEOUT, check_cursor_login, check_cursor_version, cursor_env, cursor_login_reason
 from .cursor_turn import CursorTurn, usage_tokens
+from .process_tree import start_process
 
 _CURSOR_INSTRUCTIONS = (
     "需要委派时使用 DF 的 create_sub_session，不要使用 Cursor 自带子代理。\n"
@@ -65,7 +66,7 @@ class CursorCliSessionRuntime:
         if not launch_env.get("NO_OPEN_BROWSER"):
             launch_env["NO_OPEN_BROWSER"] = "1"
         try:
-            process = await asyncio.create_subprocess_exec(
+            process = await start_process(
                 cli_path, "--force", "--sandbox", "disabled", "--approve-mcps", "--trust",
                 "--workspace", cwd, *model_args, "acp", cwd=cwd, env=launch_env,
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,

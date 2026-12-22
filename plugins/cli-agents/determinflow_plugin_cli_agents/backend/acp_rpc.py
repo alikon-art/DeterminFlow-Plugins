@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
-import signal
+from contextlib import suppress
 from typing import Any, Awaitable, Callable
 
 from .inspection import kill_inspection_group
+from .process_tree import end_process_tree, is_group_leader
 
 
 class AcpDisconnected(RuntimeError):
@@ -156,29 +156,22 @@ class AcpRpc:
     async def close(self) -> None:
         await asyncio.shield(self._start_close())
 
-    def _signal(self, sig: signal.Signals) -> None:
-        process = self._process
-        try:
-            if self._inspection or (self._process_group and os.getpgid(process.pid) == process.pid):
-                os.killpg(process.pid, sig)
-            elif sig == signal.SIGTERM:
-                process.terminate()
-            else:
-                process.kill()
-        except ProcessLookupError:
-            pass
+    def _end(self, *, force: bool) -> None:
+        with suppress(ProcessLookupError):
+            group = self._inspection or (self._process_group and is_group_leader(self._process))
+            end_process_tree(self._process, force=force, group=group)
 
     async def _close(self) -> None:
         process = self._process
         if process.stdin is not None:
             process.stdin.close()
         try:
-            for sig in (signal.SIGTERM, signal.SIGKILL):
+            for force in (False, True):
                 try:
                     await asyncio.wait_for(process.wait(), timeout=_SHUTDOWN_TIMEOUT)
                     return
                 except TimeoutError:
-                    self._signal(sig)
+                    self._end(force=force)
             await process.wait()
         finally:
             if self._inspection:

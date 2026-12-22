@@ -9,8 +9,9 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from .cli_home import CliProviderIdError, cli_home_env, cli_login_command
+from .cli_home import CliProviderIdError, cli_home_env, cli_login_command, run_hint
 from .inspection import inspection_command, inspection_result, strip_ansi_csi
+from .process_tree import cleanup_options, run_process
 
 GROK_CLI_TIMEOUT = 15
 _MIN_VERSION = (1, 0, 62)
@@ -47,7 +48,7 @@ def grok_env(provider_id: str | None) -> dict[str, str]:
 
 
 def grok_command(cli_path: str, env: dict[str, str], *args: str, cwd: str | None = None):
-    return subprocess.run(
+    return run_process(
         [cli_path, *args], env=env, cwd=cwd or env["GROK_HOME"], stdin=subprocess.DEVNULL,
         capture_output=True, text=True, errors="replace", timeout=GROK_CLI_TIMEOUT, check=False,
     )
@@ -76,7 +77,7 @@ def _login_command(cli_path: str, env: dict[str, str]) -> str:
 
 
 def grok_login_reason(cli_path: str, env: dict[str, str]) -> str:
-    return f"Grok Build 尚未登录。请运行 `{_login_command(cli_path, env)}`"
+    return f"Grok Build 尚未登录。{run_hint(_login_command(cli_path, env))}"
 
 
 def _login_status(code: int, lines: list[str]) -> str:
@@ -147,7 +148,7 @@ async def inspect_grok(provider: dict[str, str], include_models: bool) -> dict[s
         return inspection_result("error", reason="无法准备 Grok Build 专用配置目录")
     version = None
     try:
-        with tempfile.TemporaryDirectory(prefix="df-grok-inspect-") as cwd:
+        with tempfile.TemporaryDirectory(prefix="df-grok-inspect-", **cleanup_options()) as cwd:
             options = {"cwd": cwd, "env": env, "timeout": GROK_CLI_TIMEOUT}
             version, reason = _parse_version(await inspection_command(cli_path, "--version", **options))
             if reason is not None:

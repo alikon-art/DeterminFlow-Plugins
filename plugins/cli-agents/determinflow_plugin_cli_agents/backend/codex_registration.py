@@ -12,6 +12,7 @@ from src.extension_api import (
 from .codex_probe import inspect_codex, probe_codex
 from .codex_rpc import BRIDGE_TOOL_TIMEOUT_SECONDS
 from .codex_runtime import CodexCliSessionRuntime
+from .process_tree import executable_names
 from .registration import supported_fields
 
 CODEX_RUNTIME = SessionRuntimeDeclaration(
@@ -26,7 +27,7 @@ CODEX_RUNTIME = SessionRuntimeDeclaration(
     ),
     **supported_fields(
         SessionRuntimeDeclaration,
-        executables=("codex",),
+        executables=executable_names("codex"),
         model_discovery=True,
         bridge_tool_timeout_seconds=BRIDGE_TOOL_TIMEOUT_SECONDS,
     ),

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 import re
-import shlex
 import sys
 import tempfile
 from contextlib import suppress
@@ -14,8 +13,9 @@ from src.extension_api import CliRuntimeError
 
 from .acp_rpc import AcpDisconnected, AcpRpc, AcpRpcError
 from .antigravity_launch import account_has_token, ensure_account_hook, launch_arguments, launch_environment
-from .cli_home import CliProviderIdError, cli_home_env
+from .cli_home import CliProviderIdError, cli_home_env, terminal_command, terminal_name
 from .inspection import inspection_result, start_inspection_process
+from .process_tree import cleanup_options, start_process
 
 _AUTH_LINK = b"Open the following link to authenticate the ACP server: "
 _VERSION = re.compile(r"^(?:v|agy_acp_server_)?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
@@ -40,11 +40,11 @@ def _auth_line(line: bytes) -> Exception | None:
 
 def _login_command(cli_path: str, account: Path) -> str:
     script = Path(__file__).with_name("antigravity_login.py").resolve()
-    return shlex.join([sys.executable, str(script), "--cli-path", cli_path, "--account-dir", str(account)])
+    return terminal_command([sys.executable, str(script), "--cli-path", cli_path, "--account-dir", str(account)])
 
 
 def login_reason(cli_path: str, account: Path) -> str:
-    return f"Antigravity 尚未登录。请在终端运行 `{_login_command(cli_path, account)}`"
+    return f"Antigravity 尚未登录。请在{terminal_name()}运行 `{_login_command(cli_path, account)}`"
 
 
 def prepare_account(provider_id: str | None) -> Path:
@@ -70,8 +70,8 @@ async def start_acp(
     *,
     inspection: bool = False,
 ) -> AcpRpc:
-    start = start_inspection_process if inspection else asyncio.create_subprocess_exec
-    session_options = {} if inspection else {"start_new_session": True}
+    start = start_inspection_process if inspection else start_process
+    session_options = {} if inspection else {"new_session": True}
     process = await start(
         *launch_arguments(cli_path, account), cwd=cwd, env=launch_environment(account),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
@@ -197,7 +197,7 @@ async def _inspect_antigravity(
     login_account = None
     try:
         account = await asyncio.to_thread(prepare_account, provider.get("provider_id"))
-        with tempfile.TemporaryDirectory(prefix="df-antigravity-") as cwd:
+        with tempfile.TemporaryDirectory(prefix="df-antigravity-", **cleanup_options()) as cwd:
             rpc = await start_acp(
                 cli_path, account, cwd, lambda: None, _ignore_notification, _unsupported, inspection=not legacy,
             )

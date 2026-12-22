@@ -9,15 +9,19 @@ import subprocess
 import tempfile
 from typing import Any
 
-from .cli_home import CliProviderIdError, cli_home_env, cli_login_command
+from src.extension_api import CliRuntimeError
+
+from .claude_launch import claude_executable
+from .cli_home import CliProviderIdError, cli_home_env, cli_login_command, run_hint
 from .inspection import inspection_command, inspection_result
+from .process_tree import cleanup_options, run_process
 
 _PROBE_TIMEOUT_SECONDS = 15
 _CLAUDE_VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+) \(Claude Code\)")
 
 
 def _run(argv: list[str], env: dict[str, str]) -> tuple[int, str]:
-    completed = subprocess.run(
+    completed = run_process(
         argv, env=env, capture_output=True, text=True, timeout=_PROBE_TIMEOUT_SECONDS, check=False,
     )
     return completed.returncode, (completed.stdout or "").strip()
@@ -83,14 +87,19 @@ def _probe(cli_path: str, model_name: str, provider_id: str | None) -> dict[str,
     except (OSError, RuntimeError, ValueError):
         reason = "无法准备 Claude Code 专用配置目录"
     else:
+        try:
+            executable = claude_executable(cli_path)
+        except CliRuntimeError as error:
+            reason = str(error)
+    if reason is None:
         env = {**os.environ, **home_env}
-        version = cli_version(cli_path, env)
-        auth = cli_auth_status(cli_path, env)
+        version = cli_version(executable, env)
+        auth = cli_auth_status(executable, env)
         if version is None:
             reason = "无法识别 Claude Code 的版本输出"
         elif not auth["logged_in"]:
-            command = cli_login_command(cli_path, home_env, "auth", "login")
-            reason = f"Claude Code 尚未登录。请运行 `{command}`"
+            command = cli_login_command(executable, home_env, "auth", "login")
+            reason = f"Claude Code 尚未登录。{run_hint(command)}"
     return {
         "ok": bool(version) and bool(auth.get("logged_in")),
         "provider_type": "cli_agent",
@@ -110,7 +119,10 @@ async def probe_claude(provider: dict[str, str], model_name: str) -> dict[str, A
 
 
 async def inspect_claude(provider: dict[str, str], include_models: bool) -> dict[str, Any]:
-    cli_path = provider["cli_path"]
+    try:
+        cli_path = claude_executable(provider.get("cli_path"))
+    except CliRuntimeError as error:
+        return inspection_result("error", reason=str(error))
     try:
         home_env = cli_home_env("claude", provider.get("provider_id"), create=True)
     except CliProviderIdError as error:
@@ -120,7 +132,7 @@ async def inspect_claude(provider: dict[str, str], include_models: bool) -> dict
     env = {**os.environ, **home_env}
     version = None
     try:
-        with tempfile.TemporaryDirectory(prefix="df-claude-inspect-") as cwd:
+        with tempfile.TemporaryDirectory(prefix="df-claude-inspect-", **cleanup_options()) as cwd:
             options = {"cwd": cwd, "env": env, "timeout": _PROBE_TIMEOUT_SECONDS}
             output = await inspection_command(cli_path, "-v", **options)
             version = _parse_version(output.returncode, output.stdout.strip())
@@ -135,7 +147,7 @@ async def inspect_claude(provider: dict[str, str], include_models: bool) -> dict
     if not auth["logged_in"]:
         command = cli_login_command(cli_path, home_env, "auth", "login")
         return inspection_result(
-            "unauthenticated", version, reason=f"Claude Code 尚未登录。请运行 `{command}`",
+            "unauthenticated", version, reason=f"Claude Code 尚未登录。{run_hint(command)}",
             login_command=command,
         )
     return inspection_result("ready", version)

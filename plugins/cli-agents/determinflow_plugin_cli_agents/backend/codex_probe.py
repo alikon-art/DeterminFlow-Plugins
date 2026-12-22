@@ -8,8 +8,9 @@ import subprocess
 import tempfile
 from typing import Any
 
-from .cli_home import CliProviderIdError, cli_home_env, cli_login_command
+from .cli_home import CliProviderIdError, cli_home_env, cli_login_command, run_hint
 from .inspection import inspection_command, inspection_result
+from .process_tree import cleanup_options, run_process
 
 CODEX_CLI_TIMEOUT = 15
 _MIN_VERSION = (0, 172, 0)
@@ -18,7 +19,7 @@ _CODEX_VERSION = re.compile(r"codex-cli (\d+)\.(\d+)\.(\d+)(?:[-+][\w.+-]+)?")
 
 def check_codex_version(cli_path: str, env: dict[str, str]) -> tuple[str | None, str | None]:
     try:
-        result = subprocess.run(
+        result = run_process(
             [cli_path, "--version"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             env=env, text=True, errors="replace", timeout=CODEX_CLI_TIMEOUT, check=False,
         )
@@ -51,14 +52,14 @@ def _probe(cli_path: str, model_name: str, provider_id: str | None) -> dict[str,
         version, reason = check_codex_version(cli_path, env)
     if reason is None:
         try:
-            result = subprocess.run(
+            result = run_process(
                 [cli_path, "login", "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 env=env, timeout=CODEX_CLI_TIMEOUT, check=False,
             )
             logged_in = result.returncode == 0
             if not logged_in:
                 command = cli_login_command(cli_path, home_env, "login")
-                reason = f"Codex CLI 尚未登录。请运行 `{command}`"
+                reason = f"Codex CLI 尚未登录。{run_hint(command)}"
         except (OSError, subprocess.SubprocessError):
             reason = "无法核对 Codex CLI 登录状态"
     return {
@@ -91,7 +92,7 @@ async def inspect_codex(provider: dict[str, str], include_models: bool) -> dict[
     env = {**os.environ, **home_env}
     version = None
     try:
-        with tempfile.TemporaryDirectory(prefix="df-codex-inspect-") as cwd:
+        with tempfile.TemporaryDirectory(prefix="df-codex-inspect-", **cleanup_options()) as cwd:
             options = {"cwd": cwd, "env": env, "timeout": CODEX_CLI_TIMEOUT}
             version, reason = _parse_version(await inspection_command(cli_path, "--version", **options))
             if reason is not None:
@@ -101,7 +102,7 @@ async def inspect_codex(provider: dict[str, str], include_models: bool) -> dict[
             if output.returncode == 1 and "Not logged in" in lines:
                 command = cli_login_command(cli_path, home_env, "login")
                 return inspection_result(
-                    "unauthenticated", version, reason=f"Codex CLI 尚未登录。请运行 `{command}`",
+                    "unauthenticated", version, reason=f"Codex CLI 尚未登录。{run_hint(command)}",
                     login_command=command,
                 )
             if output.returncode != 0 or not any(line.startswith("Logged in using ") for line in lines):

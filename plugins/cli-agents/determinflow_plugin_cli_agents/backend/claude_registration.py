@@ -17,6 +17,7 @@ from src.extension_api import (
 from .claude_launch import BRIDGE_TOOL_TIMEOUT_SECONDS, takeover_info
 from .claude_probe import inspect_claude, probe_claude
 from .claude_runtime import ClaudeCliSessionRuntime
+from .process_tree import executable_names
 from .registration import supported_fields
 
 
@@ -41,7 +42,7 @@ CLAUDE_RUNTIME = SessionRuntimeDeclaration(
     ),
     **supported_fields(
         SessionRuntimeDeclaration,
-        executables=("claude",),
+        executables=executable_names("claude"),
         model_discovery=False,
         bridge_tool_timeout_seconds=BRIDGE_TOOL_TIMEOUT_SECONDS,
     ),

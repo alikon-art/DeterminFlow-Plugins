@@ -17,10 +17,14 @@ from src.extension_api import (
     SubscriptionQuota,
 )
 
+from . import process_tree
 from .claude_launch import build_agent_options, display_tool_name
 from .session_title import report_title
 
 logger = logging.getLogger(__name__)
+
+# 短于 SDK 关闭标准输入后等待退出的 5 秒。
+_WINDOWS_EXIT_TIMEOUT = 4
 
 _RESULT_ERROR_CODES = {
     "error_max_turns": "execution_limit",
@@ -225,14 +229,29 @@ class ClaudeCliSessionRuntime:
         except Exception as error:
             logger.info("Claude Code 未能给会话 %s 起名: %s", self._startup.session_id, type(error).__name__)
 
+    async def _end_stuck_tree(self, client: Any) -> None:
+        """Windows 上 SDK 只结束 Claude Code 自身，不给它清理子进程的机会，所以赶在 SDK 之前结束整棵树。"""
+        process = getattr(getattr(client, "_transport", None), "_process", None)
+        if process is None:
+            return
+        try:
+            await asyncio.wait_for(process.wait(), timeout=_WINDOWS_EXIT_TIMEOUT)
+        except TimeoutError:
+            process_tree.end_process_tree(process, force=True, group=False)
+
     async def _disconnect_client(self, client: Any) -> None:
         if self._title_task is not None:
             self._title_task.cancel()
             self._title_task = None
+        watch = asyncio.create_task(self._end_stuck_tree(client)) if process_tree.WINDOWS else None
         try:
             await client.disconnect()
         except Exception:
             logger.debug("关闭 Claude Code 进程失败: %s", self._startup.session_id, exc_info=True)
+        finally:
+            if watch is not None:
+                watch.cancel()
+                await asyncio.gather(watch, return_exceptions=True)
 
     async def interrupt(self) -> None:
         if self._client is not None and not self._interrupt_sent:

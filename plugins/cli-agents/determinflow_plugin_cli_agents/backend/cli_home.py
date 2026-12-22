@@ -8,6 +8,7 @@ from pathlib import Path
 
 from src.extension_api import CliRuntimeError
 
+from . import process_tree
 from .antigravity_launch import account_directory
 
 _CLI_HOMES = {
@@ -68,11 +69,29 @@ def create_cli_home(path: Path) -> None:
 
 
 def cli_argv(cli_path: str, home_env: dict[str, str], *args: str) -> list[str]:
+    if process_tree.WINDOWS:
+        command = process_tree.powershell_command([cli_path, *args], home_env)
+        return ["powershell.exe", "-NoProfile", "-Command", command]
     variable, path = next(iter(home_env.items()))
     return ["env", f"{variable}={path}", cli_path, *args]
 
 
 def cli_login_command(cli_path: str, home_env: dict[str, str], *args: str) -> str:
+    if process_tree.WINDOWS:
+        # Detection has already created the account directory.
+        return process_tree.powershell_command([cli_path, *args], home_env)
     path = Path(next(iter(home_env.values())))
     mkdir = shlex.join(["mkdir", "-p", "-m", "700", str(path.parent), str(path)])
     return f"{mkdir} && {shlex.join(cli_argv(cli_path, home_env, *args))}"
+
+
+def terminal_name() -> str:
+    return " PowerShell " if process_tree.WINDOWS else "终端"
+
+
+def terminal_command(argv: list[str]) -> str:
+    return process_tree.powershell_command(argv) if process_tree.WINDOWS else shlex.join(argv)
+
+
+def run_hint(command: str) -> str:
+    return f"请在 PowerShell 中运行 `{command}`" if process_tree.WINDOWS else f"请运行 `{command}`"

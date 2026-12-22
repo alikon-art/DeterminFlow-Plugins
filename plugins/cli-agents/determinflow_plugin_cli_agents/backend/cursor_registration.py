@@ -10,6 +10,7 @@ from src.extension_api import (
 
 from .cursor_probe import inspect_cursor, probe_cursor
 from .cursor_runtime import CursorCliSessionRuntime
+from .process_tree import executable_names
 from .registration import supported_fields
 
 # cursor-agent 2026.12.04 的 ACP session/new 不接收工具时限。
@@ -28,7 +29,7 @@ CURSOR_RUNTIME = SessionRuntimeDeclaration(
     ),
     **supported_fields(
         SessionRuntimeDeclaration,
-        executables=("cursor-agent",),
+        executables=executable_names("cursor-agent"),
         model_discovery=True,
         bridge_tool_timeout_seconds=BRIDGE_TOOL_TIMEOUT_SECONDS,
     ),

@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import asyncio
 import re
-import signal
 import subprocess
 from contextlib import suppress
-from os import killpg
 from typing import Any, Literal
+
+from .process_tree import end_process_tree, start_process
 
 _ANSI_CSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
@@ -33,12 +33,11 @@ def inspection_result(
 
 def kill_inspection_group(process: asyncio.subprocess.Process) -> None:
     # The process was launched as a session leader, even if it already exited.
-    with suppress(ProcessLookupError):
-        killpg(process.pid, signal.SIGKILL)
+    end_process_tree(process, force=True, group=True)
 
 
 async def start_inspection_process(*argv: str, **options: Any) -> asyncio.subprocess.Process:
-    start = asyncio.create_task(asyncio.create_subprocess_exec(*argv, start_new_session=True, **options))
+    start = asyncio.create_task(start_process(*argv, new_session=True, **options))
     try:
         return await asyncio.shield(start)
     except asyncio.CancelledError:

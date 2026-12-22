@@ -5,9 +5,12 @@ import json
 import os
 import shlex
 import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from . import process_tree
 
 APP_DATA_DIR = "antigravity-acp"
 DELEGATION_TOOLS = ("define_subagent", "invoke_subagent", "swarm", "run_workflow")
@@ -24,6 +27,9 @@ def _check_private_dir(path: Path) -> None:
         return
     if not stat.S_ISDIR(info.st_mode):
         raise ValueError("Antigravity 专用目录必须是真实目录，不能使用符号链接")
+    # Windows has no owner or mode bits here; the user's profile ACL protects the directory.
+    if process_tree.WINDOWS:
+        return
     if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
         raise ValueError("Antigravity 专用目录必须属于当前用户，权限为 0700")
 
@@ -94,7 +100,8 @@ def ensure_account_hook(account: Path) -> None:
 
     path = config / "hooks.json"
     script = Path(__file__).with_name("antigravity_hook.py").resolve()
-    command = shlex.join([sys.executable, str(script)])
+    argv = [sys.executable, str(script)]
+    command = subprocess.list2cmdline(argv) if process_tree.WINDOWS else shlex.join(argv)
     data = (json.dumps({
         "determinflow": {"PreToolUse": [{
             "matcher": "^(?:" + "|".join(BLOCKED_TOOLS) + ")$",
@@ -110,7 +117,9 @@ def ensure_account_hook(account: Path) -> None:
             raise ValueError("Antigravity hooks.json 必须是普通文件，不能使用符号链接")
         if info.st_size == len(data):
             # O_NOFOLLOW also protects a reader racing a replacement of the final path.
-            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            # Windows lacks these flags and needs O_BINARY to read the bytes unchanged.
+            flags = os.O_BINARY if process_tree.WINDOWS else os.O_NOFOLLOW | os.O_NONBLOCK
+            fd = os.open(path, os.O_RDONLY | flags)
             with os.fdopen(fd, "rb") as existing:
                 if stat.S_ISREG(os.fstat(existing.fileno()).st_mode) and existing.read(len(data) + 1) == data:
                     return

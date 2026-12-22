@@ -8,6 +8,7 @@ from typing import Any, Callable
 
 from src.extension_api import CliRuntimeError, SessionRuntimeHost, SessionRuntimeStart
 
+from . import process_tree
 from .cli_home import CliProviderIdError, cli_argv, cli_home_env
 
 CLI_SUBAGENT_TOOLS = ("Agent", "Task")
@@ -15,6 +16,20 @@ CLI_QUESTION_AND_PLAN_TOOLS = ("AskUserQuestion", "TodoWrite")
 CLI_EFFORT_LEVELS = frozenset({"low", "medium", "high", "xhigh", "max"})
 # Claude Code 的 mcp.json timeout 单位是毫秒，660 秒写成 660000。
 BRIDGE_TOOL_TIMEOUT_SECONDS = 660
+
+
+def claude_executable(cli_path: str | None) -> str:
+    """核对交给 SDK 的程序路径。路径为空时 SDK 会自行查找，Windows 上的批处理程序会被它拒绝。"""
+    if not cli_path:
+        raise CliRuntimeError("缺少 Claude Code 程序路径", code="runtime_unavailable")
+    path = process_tree.resolve_executable(cli_path)
+    if process_tree.WINDOWS and not path.lower().endswith(".exe"):
+        raise CliRuntimeError(
+            f"无法使用 {path}。Windows 上需要官方安装器安装的 Claude Code（claude.exe），"
+            "npm 安装的 claude.cmd 不受支持。请用官方安装器安装，或在供应商配置里填写 claude.exe 的完整路径",
+            code="runtime_unavailable",
+        )
+    return path
 
 
 def takeover_info(
@@ -28,7 +43,8 @@ def takeover_info(
     except (OSError, RuntimeError, ValueError):
         return None
     argv = cli_argv(cli_path, home_env, f"--resume={external_id}")
-    return {"cli": "claude", "argv": argv, "command": shlex.join(argv), "cwd": worktree}
+    command = argv[-1] if process_tree.WINDOWS else shlex.join(argv)
+    return {"cli": "claude", "argv": argv, "command": command, "cwd": worktree}
 
 
 def display_tool_name(cli_tool_name: str, server_name: str) -> str:
@@ -47,6 +63,7 @@ def build_agent_options(
     new_session_id: str | None,
 ) -> Any:
     """只有拉起进程时才导入 Claude SDK 和写 MCP 配置。"""
+    cli_path = claude_executable(startup.provider.get("cli_path"))
     try:
         home_env = cli_home_env("claude", startup.provider.get("provider_id"), create=True)
     except CliProviderIdError:
@@ -70,7 +87,7 @@ def build_agent_options(
     }
     mcp_path = host.write_private_file("mcp.json", json.dumps(mcp_config, ensure_ascii=False, indent=2))
     options: dict[str, Any] = {
-        "cli_path": startup.provider["cli_path"],
+        "cli_path": cli_path,
         "cwd": startup.workspace_path,
         "model": startup.model_name or None,
         "system_prompt": None,

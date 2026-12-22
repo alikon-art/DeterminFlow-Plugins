@@ -5,7 +5,6 @@ import asyncio
 import json
 import os
 import re
-import shlex
 import subprocess
 import tempfile
 from pathlib import Path
@@ -14,8 +13,9 @@ from typing import Any
 
 from src.extension_api import CliRuntimeError
 
-from .cli_home import CliProviderIdError, cli_home_env, create_cli_home
+from .cli_home import CliProviderIdError, cli_home_env, create_cli_home, terminal_command, terminal_name
 from .inspection import inspection_command, inspection_result, strip_ansi_csi
+from .process_tree import cleanup_options, run_process
 
 CURSOR_CLI_TIMEOUT = 15
 _MIN_VERSION = (2026, 10, 16)
@@ -69,7 +69,7 @@ def _prepare_macos_home(home: Path) -> None:
 
 
 def _command(cli_path: str, env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
+    return run_process(
         [cli_path, *args], cwd=env["HOME"], env=env, stdin=subprocess.DEVNULL,
         capture_output=True, text=True, errors="replace", timeout=CURSOR_CLI_TIMEOUT, check=False,
     )
@@ -165,17 +165,17 @@ async def inspect_cursor(provider: dict[str, str], include_models: bool) -> dict
         return inspection_result("error", reason=str(error))
     version = None
     try:
-        with tempfile.TemporaryDirectory(prefix="df-cursor-inspect-") as cwd:
+        with tempfile.TemporaryDirectory(prefix="df-cursor-inspect-", **cleanup_options()) as cwd:
             options = {"cwd": cwd, "env": env, "timeout": CURSOR_CLI_TIMEOUT}
             version, reason = _parse_version(await inspection_command(cli_path, "--version", **options))
             if reason is not None:
                 return inspection_result("error", version, reason=reason)
             status = _login_status(await inspection_command(cli_path, "status", "--format", "json", **options))
             if status in ("unauthenticated", "partially-authenticated"):
-                command = shlex.join([cli_path, "login"])
+                command = terminal_command([cli_path, "login"])
                 return inspection_result(
                     "unauthenticated", version,
-                    reason=f"Cursor Agent 尚未登录。请在平常的终端运行 `{command}`",
+                    reason=f"Cursor Agent 尚未登录。请在平常的{terminal_name()}运行 `{command}`",
                     login_command=command,
                 )
             if status != "authenticated":

@@ -14,6 +14,7 @@ from src.extension_api import CliRuntimeError
 
 from .codex_probe import CODEX_CLI_TIMEOUT
 from .inspection import kill_inspection_group, start_inspection_process
+from .process_tree import cleanup_options, end_process_tree, run_process, start_process
 
 _REQUIRED_METHODS = frozenset({"thread/start", "thread/resume", "turn/start", "turn/interrupt", "skills/list"})
 _RPC_TIMEOUT = 30
@@ -51,8 +52,8 @@ def _toml_string(value: str) -> str:
 def check_required_methods(cli_path: str, env: dict[str, str]) -> None:
     # initialize 的协议响应不含方法目录。向启动该进程的同一 CLI 查询协议。
     try:
-        with tempfile.TemporaryDirectory(prefix="df-codex-schema-") as directory:
-            subprocess.run(
+        with tempfile.TemporaryDirectory(prefix="df-codex-schema-", **cleanup_options()) as directory:
+            run_process(
                 [cli_path, "app-server", "generate-json-schema", "--experimental", "--out", directory],
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
                 env=env, timeout=CODEX_CLI_TIMEOUT,
@@ -116,7 +117,7 @@ class CodexRpc:
                 "-c", f"{server}.env={{{bridge_env}}}",
                 "-c", f"{server}.tool_timeout_sec={BRIDGE_TOOL_TIMEOUT_SECONDS}",
             )
-        start = start_inspection_process if bridge is None else asyncio.create_subprocess_exec
+        start = start_inspection_process if bridge is None else start_process
         process = await start(
             cli_path, "app-server", "--disable", "multi_agent", "--disable", "multi_agent_v2",
             # 覆盖模型目录选择的多 Agent 版本。
@@ -220,11 +221,7 @@ class CodexRpc:
         try:
             await asyncio.wait_for(self._process.wait(), timeout=_SHUTDOWN_TIMEOUT)
         except TimeoutError:
-            if self._inspection:
-                kill_inspection_group(self._process)
-            else:
-                with suppress(ProcessLookupError):
-                    self._process.kill()
+            end_process_tree(self._process, force=True, group=self._inspection)
             await self._process.wait()
         finally:
             if self._inspection:

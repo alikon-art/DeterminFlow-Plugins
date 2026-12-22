@@ -11,6 +11,7 @@ from src.extension_api import (
 
 from .antigravity_probe import inspect_antigravity, probe_antigravity
 from .antigravity_runtime import AntigravityCliSessionRuntime
+from .process_tree import executable_names
 from .registration import supported_fields
 
 ANTIGRAVITY_RUNTIME = SessionRuntimeDeclaration(
@@ -24,6 +25,6 @@ ANTIGRAVITY_RUNTIME = SessionRuntimeDeclaration(
         **supported_fields(DelegatedSessionRuntime, inspect=inspect_antigravity),
     ),
     **supported_fields(
-        SessionRuntimeDeclaration, executables=("agy",), model_discovery=True,
+        SessionRuntimeDeclaration, executables=executable_names("agy"), model_discovery=True,
     ),
 )

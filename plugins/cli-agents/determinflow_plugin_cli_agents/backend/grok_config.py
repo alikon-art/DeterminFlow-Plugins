@@ -10,10 +10,12 @@ import threading
 import tomllib
 from datetime import date, time
 from pathlib import Path
+from string import ascii_uppercase
 from typing import Any
 
 from src.extension_api import CliRuntimeError
 
+from . import process_tree
 from .grok_probe import grok_command
 
 _CONFIG_LOCKS: dict[Path, threading.Lock] = {}
@@ -31,6 +33,13 @@ _MANAGED = {
     ("marketplace", "default_skills_installs_purged"): True,
     ("disable_web_search",): False,
 }
+
+
+def _managed_settings() -> dict[tuple[str, ...], Any]:
+    if not process_tree.WINDOWS:
+        return _MANAGED
+    # Windows paths start with a drive, so "/" alone would match no skill.
+    return {**_MANAGED, ("skills", "ignore"): ["/", *(f"{letter}:\\" for letter in ascii_uppercase)]}
 
 
 def _field(node: dict, path: tuple[str, ...], default: Any = None) -> Any:
@@ -183,7 +192,7 @@ def prepare_grok_config(cli_path: str, env: dict[str, str], cwd: str, bridge_nam
         with _CONFIG_LOCKS_GUARD:
             config_lock = _CONFIG_LOCKS.setdefault(path, threading.Lock())
         with config_lock:
-            config = _write_config(path, _MANAGED)
+            config = _write_config(path, _managed_settings())
             if any(config.get("agent", {}).get(key) for key in ("name", "definition")):
                 raise CliRuntimeError("Grok 专用目录配置了自定义主 Agent", code="runtime_unavailable")
             inventory = _inventory(cli_path, env, cwd)

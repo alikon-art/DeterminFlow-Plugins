@@ -11,6 +11,7 @@ from .grok_config import prepare_grok_config
 from .grok_probe import GROK_CLI_TIMEOUT, check_grok_version, grok_env, grok_login_reason
 from .grok_rpc import GrokDisconnected, GrokRpc, GrokRpcError
 from .grok_turn import GrokTurn, grok_failure, reasoning_effort, usage_tokens
+from .process_tree import start_process
 from .session_title import accept_title_update
 
 # 这两个开关只在 agent 子命令之前被接受。--no-plan 放在 agent 后面会被拒绝。
@@ -50,7 +51,7 @@ class GrokCliSessionRuntime:
         model = self._startup.model_name
         model_args = ["--model", model] if model else []
         try:
-            process = await asyncio.create_subprocess_exec(
+            process = await start_process(
                 cli_path, "--no-plan", "--disallowed-tools", _DISABLED_BUILTIN_TOOLS,
                 "agent", "--no-leader", "--always-approve", *model_args, "stdio",
                 cwd=cwd, env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,

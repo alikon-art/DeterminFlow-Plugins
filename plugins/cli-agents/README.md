@@ -25,6 +25,21 @@ DeterminFlow CLI 会话运行时插件，通过 Core `src.extension_api` 注册�
 Codex 使用 app-server 的 JSON-RPC 标准输入输出接口。会话放通权限、不启用 Codex 沙箱，
 并关闭 Codex 自带的子代理。Claude Code 会话使用 `bypassPermissions` 权限模式。
 
+## 运行平台
+
+支持 macOS 和 Linux。Windows 的代码已经写好，目前只有模拟测试，尚未在 Windows 机器上运行，也没有用真实账号验证。
+
+Windows 上的差异：
+
+- 自动查找 CLI 时先找 `.exe`，再找 `.cmd` 和 `.bat`。npm 安装的 `.cmd` 经 `cmd.exe` 启动。
+- Claude Code 只支持官方安装器安装的 `claude.exe`，因为 `claude-agent-sdk` 拒绝启动 `.cmd` 和 `.bat`。
+  已用 npm 安装的，请改用官方安装器，或在供应商配置里填写 `claude.exe` 的完整路径。
+- CLI 在后台启动，不弹控制台窗口。结束会话时先关闭标准输入并等待，仍未退出就用 `taskkill` 强制结束整棵进程树。
+  中途也会尝试发送 CTRL_BREAK，但它只对共用控制台的进程有效，通常送不到 CLI。
+- 模型探测给出的登录命令需要在 PowerShell 中运行。
+- 账号目录的访问权限沿用上级目录，不设置 `0700`。Antigravity 也不检查目录的所有者和权限。
+- Cursor 仍只通过 `HOME` 隔离账号目录。它在 Windows 上是否读取 `HOME` 尚未核实，可能会用到个人目录里的配置。
+
 ## 专用目录和多账号
 
 每个 CLI 账号在 DeterminFlow 中配置一个 Provider。DF 按 `<上级目录>/<provider_id>`
