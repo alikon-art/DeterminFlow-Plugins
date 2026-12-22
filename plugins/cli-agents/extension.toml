@@ -1,0 +1,14 @@
+[extension]
+id = "cli-agents"
+name = "CLI Agents"
+version = "0.1.0"
+api_version = "1"
+description = "CLI session runtime adapters for DeterminFlow (Claude Code, Codex, Antigravity, Cursor, and Grok)."
+backend = "determinflow_plugin_cli_agents.backend.extension:create_extension"
+dependencies = []
+capabilities = [
+  "session.runtimes",
+]
+
+[installation]
+requirements = "requirements.txt"

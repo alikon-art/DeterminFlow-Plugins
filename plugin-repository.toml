@@ -8,3 +8,7 @@ subdirectory = "plugins/bishu-novel"
 [[plugins]]
 id = "public-api"
 subdirectory = "plugins/public-api"
+
+[[plugins]]
+id = "cli-agents"
+subdirectory = "plugins/cli-agents"

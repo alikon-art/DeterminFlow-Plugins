@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "determinflow-plugin-cli-agents"
+version = "0.1.0"
+description = "CLI session runtime adapters for DeterminFlow"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "claude-agent-sdk==0.2.179",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["determinflow_plugin_cli_agents*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
