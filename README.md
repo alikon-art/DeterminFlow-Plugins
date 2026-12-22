@@ -10,6 +10,7 @@ Plugin 可以扩展 Workflow、Agent、Prompt、Script Library（脚本库）和
 |---|---|
 | [`bishu-novel`](plugins/bishu-novel) | 无数据库、无 UUID 的本地小说生产流程 |
 | [`public-api`](plugins/public-api) | 笔枢公益模型登录、完整模型目录、额度状态、独立公告、余额档位和 Provider（供应商）接入 |
+| [`cli-agents`](plugins/cli-agents) | 用本机已安装的 Claude Code、Codex、Antigravity、Cursor、Grok 运行会话，需要 DeterminFlow v2.0.0 或更高版本 |
 
 ## 安装
 
@@ -27,7 +28,7 @@ DeterminFlow 的内置官方来源优先从签名的 R2 Registry（注册表）�
 
 - Git URL：`https://github.com/alikon-art/DeterminFlow-Plugins.git`
 - Ref：精确 Commit 或 Release Tag
-- Subdirectory：按需填写 `plugins/bishu-novel` 或 `plugins/public-api`
+- Subdirectory：按需填写 `plugins/bishu-novel`、`plugins/public-api` 或 `plugins/cli-agents`
 
 Core 会检查 Manifest 和资源，锁定精确 Commit，并在重启后启用 Plugin。
 
@@ -36,4 +37,13 @@ Plugin 当前与 Core 同机运行，拥有主进程可用的系统权限。请�
 
 ## License
 
-本仓库使用 [GNU AGPL v3](LICENSE)（`AGPL-3.0-only`）许可证。
+本仓库源码公开，使用 [Sustainable Use License 1.0](LICENSE)：个人使用和公司内部自用免费；
+做进对外的产品或服务需要商业授权，请联系 [alikon.art@qq.com](mailto:alikon.art@qq.com?subject=DeterminFlow%20cooperation)。
+
+各 Plugin 从以下版本起适用该许可证，此前发布的版本仍按 AGPL-3.0-only：
+
+| Plugin | 起始版本 |
+|---|---|
+| `bishu-novel` | 0.2.3 |
+| `public-api` | 0.1.38 |
+| `cli-agents` | 0.1.0（首个公开版本） |

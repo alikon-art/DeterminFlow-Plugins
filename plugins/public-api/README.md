@@ -49,3 +49,7 @@ Provider 使用 `localhost` 或 loopback IP 的 HTTP 地址；其他 HTTP 地址
 ## 客户端兼容
 
 支持统一账户服务的 Core 使用顶部统一登录。旧版 Core（包括桌面 v1.0.10）继续使用插件原有的浏览器登录和本地凭据，避免插件独立更新导致登录失效。升级 Core 后切换到统一账户，必要时重新登录。
+
+## License
+
+本插件从 0.1.38 起使用 [Sustainable Use License 1.0](LICENSE)，此前的版本按 AGPL-3.0-only。
