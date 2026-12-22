@@ -69,6 +69,32 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/determinflow:${{ github.workspace }}/plugins/public-api
         run: python -m pytest -q plugins/public-api/tests
 
+  cli-agents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/DeterminFlow
+          ref: ${{ inputs.core_ref || 'main' }}
+          path: determinflow
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            determinflow/requirements-dev.lock
+            plugins/cli-agents/requirements.txt
+      - run: >-
+          python -m pip install
+          -r determinflow/requirements-dev.lock
+          -r plugins/cli-agents/requirements.txt
+      - name: Test Plugin
+        env:
+          AI_COMPANY_CORE_ROOT: ${{ github.workspace }}/determinflow
+          PYTHONPATH: ${{ github.workspace }}/determinflow:${{ github.workspace }}/plugins/cli-agents
+        run: python -m pytest -q plugins/cli-agents/tests
+
   publish-registry:
     if: >-
       (github.event_name == 'push' ||
@@ -78,6 +104,7 @@ jobs:
     needs:
       - bishu-novel
       - public-api
+      - cli-agents
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
