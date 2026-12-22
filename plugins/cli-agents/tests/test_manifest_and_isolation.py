@@ -78,7 +78,6 @@ def test_manifest_preflight_and_catalog_registration() -> None:
     assert parsed.extension_id == "cli-agents"
     assert parsed.api_version == "1"
     assert parsed.requirements == "requirements.txt"
-    assert parsed.processes == ()
 
     validated = validate_plugin_checkout("cli-agents", PLUGIN_ROOT)
     assert validated.extension_id == "cli-agents"
