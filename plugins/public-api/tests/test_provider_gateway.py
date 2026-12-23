@@ -102,3 +102,45 @@ def test_gateway_uses_existing_provider_http_contract() -> None:
         assert "determinflow-public" not in providers
 
     asyncio.run(scenario())
+
+
+def test_gateway_requests_use_a_host_name_core_accepts_on_loopback() -> None:
+    """Core answers 403 to other Host names when it listens on a loopback address."""
+
+    async def scenario() -> None:
+        app = FastAPI()
+        provider_ids: set[str] = set()
+        requests: list[tuple[str, str]] = []
+
+        @app.api_route(
+            "/api/model-providers{suffix:path}",
+            methods=["GET", "POST", "PUT", "DELETE"],
+        )
+        async def providers(suffix: str, request: Request):
+            requests.append((request.method, request.headers["host"]))
+            if request.method == "POST":
+                provider_ids.add((await request.json())["provider_id"])
+            return {"providers": {provider_id: {} for provider_id in provider_ids}}
+
+        gateway = CoreProviderGateway(app, owner="public-api")
+        credential = {
+            "provider_id": "determinflow-public",
+            "base_url": "https://relay.example.test/v1",
+            "api_key": "public-key",
+            "models": ["public-model"],
+            "models_config": {},
+        }
+        await gateway.is_usable("determinflow-public")
+        await gateway.apply(credential)
+        await gateway.apply(credential)
+        await gateway.remove("determinflow-public")
+
+        assert [method for method, _ in requests] == [
+            "GET",
+            *("GET", "POST", "PUT"),
+            *("GET", "PUT", "PUT"),
+            "DELETE",
+        ]
+        assert {host for _, host in requests} == {"127.0.0.1"}
+
+    asyncio.run(scenario())

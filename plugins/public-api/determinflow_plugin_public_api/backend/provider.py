@@ -45,7 +45,7 @@ class CoreProviderGateway:
     ) -> dict[str, Any]:
         async with httpx.AsyncClient(
             transport=self._transport,
-            base_url="http://determinflow.local",
+            base_url="http://127.0.0.1",
         ) as client:
             response = await client.request(
                 method,
