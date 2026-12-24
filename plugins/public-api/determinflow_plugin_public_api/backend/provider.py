@@ -8,13 +8,48 @@ from urllib.parse import quote
 import httpx
 
 
+# Older Core versions reject the whole Provider for any other category key.
 PUBLIC_PROVIDER_ERROR_MESSAGES = {
     "quota_exhausted": "公益模型额度已用完，请稍后再试",
     "rate_limited": "公益模型请求过于频繁，请稍后再试",
-    "authentication_failed": "公益模型授权已失效",
+    "authentication_failed": "公益模型凭据已失效，请在账户菜单里点“刷新额度”后重新发送。",
     "service_unavailable": "公益模型暂时不可用，请稍后再试",
     "unknown": "公益模型调用失败，请稍后再试",
 }
+
+# Keyed by the relay's own error code. Who pays depends on the identity: signed-out
+# users share a public pool, signed-in users spend their own allowance and balance.
+_ANONYMOUS_UPSTREAM_MESSAGES = {
+    "insufficient_user_quota": (
+        "公益模型的公共额度暂时用完了，请稍后再试。"
+        "登录笔枢账号后可使用账号自己的免费额度。"
+    ),
+    "pre_consume_token_quota_failed": (
+        "今日或本周的免费额度已用完，额度恢复后可继续使用。登录笔枢账号后额度更高。"
+    ),
+}
+_RESTRICTED_UPSTREAM_MESSAGES = {
+    "insufficient_user_quota": "公益模型的公共额度暂时用完了，请稍后再试。",
+    "pre_consume_token_quota_failed": (
+        "今日或本周的免费额度已用完，额度恢复后可继续使用。"
+    ),
+}
+_SIGNED_IN_UPSTREAM_MESSAGES = {
+    "insufficient_user_quota": (
+        "今日或本周的免费额度已用完，充值余额也不足。额度恢复或充值后可继续使用。"
+    ),
+    "pre_consume_token_quota_failed": (
+        "今日或本周的免费额度已用完，额度恢复后可继续使用。"
+    ),
+}
+
+
+def _upstream_error_messages(credential: dict[str, Any]) -> dict[str, str]:
+    if credential.get("authenticated") is True:
+        return _SIGNED_IN_UPSTREAM_MESSAGES
+    if credential.get("access_tier") == "anonymous":
+        return _ANONYMOUS_UPSTREAM_MESSAGES
+    return _RESTRICTED_UPSTREAM_MESSAGES
 
 
 class ProviderRequestError(RuntimeError):
@@ -91,6 +126,7 @@ class CoreProviderGateway:
             "models_config": credential["models_config"],
             "hyperparameter_values": {},
             "error_messages": PUBLIC_PROVIDER_ERROR_MESSAGES,
+            "upstream_error_messages": _upstream_error_messages(credential),
             "managed_by": self._owner,
         }
         encoded = quote(provider_id, safe="")

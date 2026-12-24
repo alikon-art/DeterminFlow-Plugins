@@ -9,6 +9,15 @@ from urllib.parse import urlparse
 import httpx
 
 
+_PORTAL_CODE_MESSAGES = {
+    "verification_required": (
+        "当前网络或设备需要额外验证，暂时无法领取公益额度，请稍后再试。"
+    ),
+    "request_denied": "当前无法提供公益模型额度。",
+    "installation_mismatch": "登录状态与本机不匹配，请退出登录后重新登录。",
+}
+
+
 class PortalRequestError(RuntimeError):
     """A user-safe Portal request failure."""
 
@@ -16,6 +25,17 @@ class PortalRequestError(RuntimeError):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+def _portal_error_code(response: httpx.Response) -> str | None:
+    """Return the code from ``{"detail": {"code": ...}}``; other bodies have none."""
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    detail = body.get("detail") if isinstance(body, dict) else None
+    code = detail.get("code") if isinstance(detail, dict) else None
+    return code if isinstance(code, str) else None
 
 
 def is_allowed_service_url(value: str, *, allow_loopback_http: bool = False) -> bool:
@@ -88,10 +108,13 @@ class PublicApiPortalClient:
                 "暂时无法连接公益模型服务",
             ) from exc
 
+        # Callers refresh the session on this code, so a 401 never maps to another.
         if response.status_code == 401:
             raise PortalRequestError("authentication_failed", "笔枢登录状态已失效")
-        if response.status_code == 403:
-            raise PortalRequestError("verification_required", "当前请求需要额外验证")
+        if response.status_code >= 400:
+            code = _portal_error_code(response)
+            if code in _PORTAL_CODE_MESSAGES:
+                raise PortalRequestError(code, _PORTAL_CODE_MESSAGES[code])
         if response.status_code == 429:
             raise PortalRequestError("rate_limited", "公益模型请求过于频繁，请稍后重试")
         if response.status_code in {404, 502, 503, 504}:

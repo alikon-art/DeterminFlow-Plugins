@@ -84,7 +84,7 @@ def test_gateway_uses_existing_provider_http_contract() -> None:
         assert providers["determinflow-public"]["error_messages"] == {
             "quota_exhausted": "公益模型额度已用完，请稍后再试",
             "rate_limited": "公益模型请求过于频繁，请稍后再试",
-            "authentication_failed": "公益模型授权已失效",
+            "authentication_failed": "公益模型凭据已失效，请在账户菜单里点“刷新额度”后重新发送。",
             "service_unavailable": "公益模型暂时不可用，请稍后再试",
             "unknown": "公益模型调用失败，请稍后再试",
         }

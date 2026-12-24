@@ -353,7 +353,7 @@ class LegacyCredentialService:
         except CatalogRequestError as exc:
             self.state["last_error"] = exc.message
         except ProviderRequestError:
-            self.state["last_error"] = "公益模型凭据无法写入 DeterminFlow"
+            self.state["last_error"] = "公益模型凭据写入失败，请重启应用后重试。"
         except (OSError, ValueError) as exc:
             logger.warning("公益模型 Plugin 状态保存失败: %s", exc)
             self.state["last_error"] = "公益模型凭据无法保存到本机"
@@ -509,11 +509,11 @@ class LegacyCredentialService:
         parsed["models_config"] = catalog["models_config"]
         parsed["model_catalog"] = catalog["model_catalog"]
         parsed["provider_display_name"] = self._client_ui(parsed).provider_display_name
+        parsed["authenticated"] = session is not None
         previous = credential
         await self.providers.apply(parsed)
         if previous and previous.get("provider_id") != parsed["provider_id"]:
             await self._remove_managed_provider(previous)
-        parsed["authenticated"] = session is not None
         parsed["issued_at"] = self._clock().isoformat()
         parsed.pop("api_key")
         self.state["credential"] = parsed
