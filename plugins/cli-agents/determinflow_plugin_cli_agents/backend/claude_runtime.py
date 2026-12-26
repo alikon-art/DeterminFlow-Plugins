@@ -20,6 +20,7 @@ from src.extension_api import (
 from . import process_tree
 from .claude_launch import build_agent_options, display_tool_name
 from .session_title import report_title
+from .tool_output import drop_images
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +73,7 @@ class _TurnState:
 
 
 def tool_result_text(content: Any) -> str:
+    content = drop_images(content)
     if content is None:
         return ""
     if isinstance(content, str):

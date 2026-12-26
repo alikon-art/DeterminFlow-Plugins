@@ -1,10 +1,11 @@
 """Translate Cursor ACP updates into DeterminFlow events and projections."""
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from src.extension_api import SessionRuntimeHost
+
+from .tool_output import IMAGE_PLACEHOLDER, acp_content_text, raw_output_text
 
 _TERMINAL = {"completed", "failed", "cancelled", "disconnected"}
 _SUBAGENT_UPDATES = {"subagent_spawned", "subagent_state_update"}
@@ -23,16 +24,11 @@ def usage_tokens(payload: dict[str, Any]) -> dict[str, int]:
 
 
 def _tool_output(tool: dict[str, Any]) -> str:
-    text = "\n".join(
-        item["content"]["text"] for item in tool.get("content") or []
-        if item.get("type") == "content" and item.get("content", {}).get("type") == "text"
-    )
-    if text:
-        return text
+    text = acp_content_text(tool)
     raw = tool.get("rawOutput")
-    if raw is None:
-        return ""
-    return raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
+    if raw is None or text not in ("", IMAGE_PLACEHOLDER):
+        return text
+    return raw_output_text(raw)
 
 
 def _tool_fields(tool: dict[str, Any], bridge_name: str) -> tuple[str, Any]:

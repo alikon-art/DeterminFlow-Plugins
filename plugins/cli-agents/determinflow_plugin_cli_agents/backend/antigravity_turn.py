@@ -1,12 +1,12 @@
 """Project Antigravity ACP turn events onto the DF session."""
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from src.extension_api import SessionRuntimeHost
 
 from .cursor_turn import usage_tokens
+from .tool_output import acp_content_text, drop_image_notes, raw_output_text
 
 _TERMINAL = {"completed", "failed", "cancelled"}
 
@@ -41,12 +41,11 @@ def merge_tool(previous: dict[str, Any], current: dict[str, Any]) -> dict[str, A
 
 def _output(tool: dict[str, Any]) -> str:
     value = tool.get("rawOutput")
-    if value is not None:
-        return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    return "\n".join(
-        entry["content"]["text"] for entry in tool.get("content") or []
-        if entry.get("type") == "content" and entry.get("content", {}).get("type") == "text"
-    )
+    text = raw_output_text(value) if value is not None else acp_content_text(tool)
+    if tool.get("status") == "completed":
+        # Antigravity 1.6.4 把图片存到本机，并在文字后补一行路径。
+        return drop_image_notes(text, "[Resource offloaded to file://")
+    return text
 
 
 class AntigravityTurn:

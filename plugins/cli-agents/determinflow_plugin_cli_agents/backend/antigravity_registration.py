@@ -12,13 +12,13 @@ from src.extension_api import (
 from .antigravity_probe import inspect_antigravity, probe_antigravity
 from .antigravity_runtime import AntigravityCliSessionRuntime
 from .process_tree import executable_names
-from .registration import supported_fields
+from .registration import supported_fields, tool_images
 
 ANTIGRAVITY_RUNTIME = SessionRuntimeDeclaration(
     kind="cli_antigravity",
     cli="antigravity",
     label="Antigravity",
-    capabilities=frozenset({PROMPT_APPEND, TOOLS_INJECT, SUBAGENTS_DISABLE, TURN_INTERRUPT, SESSION_RESUME}),
+    capabilities=frozenset({PROMPT_APPEND, TOOLS_INJECT, SUBAGENTS_DISABLE, TURN_INTERRUPT, SESSION_RESUME}) | tool_images(),
     usage_accounting="subscription",
     execution=DelegatedSessionRuntime(
         create=AntigravityCliSessionRuntime, probe=probe_antigravity,

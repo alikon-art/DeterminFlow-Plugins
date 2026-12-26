@@ -13,13 +13,13 @@ from .codex_probe import inspect_codex, probe_codex
 from .codex_rpc import BRIDGE_TOOL_TIMEOUT_SECONDS
 from .codex_runtime import CodexCliSessionRuntime
 from .process_tree import executable_names
-from .registration import supported_fields
+from .registration import supported_fields, tool_images
 
 CODEX_RUNTIME = SessionRuntimeDeclaration(
     kind="cli_codex",
     cli="codex",
     label="Codex",
-    capabilities=frozenset({PROMPT_APPEND, TOOLS_INJECT, SUBAGENTS_DISABLE, TURN_INTERRUPT, SESSION_RESUME}),
+    capabilities=frozenset({PROMPT_APPEND, TOOLS_INJECT, SUBAGENTS_DISABLE, TURN_INTERRUPT, SESSION_RESUME}) | tool_images(),
     usage_accounting="subscription",
     execution=DelegatedSessionRuntime(
         create=CodexCliSessionRuntime, probe=probe_codex,

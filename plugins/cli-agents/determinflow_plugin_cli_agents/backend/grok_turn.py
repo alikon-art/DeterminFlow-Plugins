@@ -1,11 +1,11 @@
 """Translate Grok ACP turn events into the session host's projection."""
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from src.extension_api import CliProviderError, CliQuotaExhausted, CliRuntimeError, SessionRuntimeHost
 
+from .tool_output import acp_content_text, drop_image_notes, raw_output_text
 
 _EFFORTS = ("minimal", "low", "medium", "high", "xhigh")
 _TOKEN_KEYS = {
@@ -52,13 +52,16 @@ def grok_failure(error: dict[str, Any]) -> CliRuntimeError:
 
 
 def _tool_result(update: dict[str, Any]) -> str:
-    if "rawOutput" in update and update["rawOutput"] is not None:
-        result = update["rawOutput"]
-        return result if isinstance(result, str) else json.dumps(result, ensure_ascii=False)
-    return "\n".join(
-        item["content"]["text"] for item in update.get("content") or []
-        if item.get("type") == "content" and item.get("content", {}).get("type") == "text"
-    )
+    raw = update.get("rawOutput")
+    if raw is None:
+        return acp_content_text(update)
+    if update.get("status") == "completed" and isinstance(raw, dict) and raw.get("type") == "MCP":
+        output = raw.get("output")
+        text = output.get("OkayOutput") if isinstance(output, dict) else None
+        if isinstance(text, str):
+            # Grok 1.0.62 在工具文字后补一行图片说明，留着会让图片引用无法解析。
+            return drop_image_notes(text, "[image content will be provided separately]")
+    return raw_output_text(raw)
 
 
 class GrokTurn:

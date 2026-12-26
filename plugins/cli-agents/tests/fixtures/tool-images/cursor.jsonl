@@ -1,0 +1,4 @@
+{"sessionUpdate": "tool_call", "toolCallId": "call-1", "title": "MCP: tool", "kind": "other", "status": "pending", "rawInput": {}}
+{"sessionUpdate": "tool_call_update", "toolCallId": "call-1", "title": "determinflow: browser_screenshot", "rawInput": {"providerIdentifier": "determinflow", "toolName": "browser_screenshot", "args": {}}}
+{"sessionUpdate": "tool_call_update", "toolCallId": "call-1", "status": "in_progress"}
+{"sessionUpdate": "tool_call_update", "toolCallId": "call-1", "status": "completed", "rawOutput": {"success": true}}

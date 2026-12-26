@@ -6,6 +6,8 @@ from typing import Any
 
 from src.extension_api import CliProviderError, CliQuotaExhausted, CliRuntimeError, SessionRuntimeHost, SubscriptionQuota
 
+from .tool_output import IMAGE_PLACEHOLDER, drop_images
+
 _EFFORT = {"low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "xhigh"}
 _QUOTA_ERRORS = {
     "sessionBudgetExceeded", "usageLimitExceeded", "apiKeySpendLimitExceeded",
@@ -177,6 +179,9 @@ def _tool_result(item: dict[str, Any]) -> str:
         return item.get("savedPath") or ""
     else:
         return ""
+    content = drop_images(content)
+    if content == IMAGE_PLACEHOLDER:
+        return content
     if isinstance(content, list):
         return "\n".join(
             part["text"] if isinstance(part, dict) and isinstance(part.get("text"), str)

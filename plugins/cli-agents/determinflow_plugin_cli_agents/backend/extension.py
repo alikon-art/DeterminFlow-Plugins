@@ -15,7 +15,7 @@ class CliAgentsExtension:
     manifest = ExtensionManifest(
         extension_id="cli-agents",
         name="CLI Agents",
-        version="0.1.0",
+        version="0.1.1",
     )
 
     def register(self, registrar: object) -> None:

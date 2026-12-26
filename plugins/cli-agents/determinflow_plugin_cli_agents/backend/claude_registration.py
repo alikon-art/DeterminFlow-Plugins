@@ -18,7 +18,7 @@ from .claude_launch import BRIDGE_TOOL_TIMEOUT_SECONDS, takeover_info
 from .claude_probe import inspect_claude, probe_claude
 from .claude_runtime import ClaudeCliSessionRuntime
 from .process_tree import executable_names
-from .registration import supported_fields
+from .registration import supported_fields, tool_images
 
 
 def _takeover(external_id: str, worktree: str, provider: dict[str, str]) -> dict[str, Any] | None:
@@ -32,7 +32,7 @@ CLAUDE_RUNTIME = SessionRuntimeDeclaration(
     capabilities=frozenset({
         PROMPT_APPEND, TOOLS_INJECT, SUBAGENTS_DISABLE, TURN_INTERRUPT,
         SESSION_RESUME, TERMINAL_TAKEOVER,
-    }),
+    }) | tool_images(),
     usage_accounting="subscription",
     execution=DelegatedSessionRuntime(
         create=ClaudeCliSessionRuntime,

@@ -25,6 +25,7 @@ from src.extension_api import (
     SESSION_RESUME,
     SUBAGENTS_DISABLE,
     TERMINAL_TAKEOVER,
+    TOOLS_IMAGES,
     TOOLS_INJECT,
     TURN_INTERRUPT,
     ExtensionManifest,
@@ -58,7 +59,7 @@ def test_manifest_preflight_and_catalog_registration() -> None:
 
     assert extension["id"] == "cli-agents"
     assert extension["name"] == "CLI Agents"
-    assert extension["version"] == "0.1.0"
+    assert extension["version"] == "0.1.1"
     assert extension["api_version"] == "1"
     assert extension["backend"] == f"{PACKAGE_NAME}.backend.extension:create_extension"
     assert extension["dependencies"] == []
@@ -136,7 +137,7 @@ def test_register_declares_all_runtimes_without_io(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(Path, "write_text", fail_io)
     extension = create_extension()
     contributions = ExtensionContributions()
-    manifest = ExtensionManifest(extension_id="cli-agents", name="CLI Agents", version="0.1.0")
+    manifest = ExtensionManifest(extension_id="cli-agents", name="CLI Agents", version="0.1.1")
     extension.register(ExtensionRegistrar(manifest, contributions))
 
     assert contributions.session_runtimes == [
@@ -151,6 +152,7 @@ def test_register_declares_all_runtimes_without_io(monkeypatch: pytest.MonkeyPat
     assert declaration.capabilities == frozenset({
         PROMPT_APPEND,
         TOOLS_INJECT,
+        TOOLS_IMAGES,
         SUBAGENTS_DISABLE,
         TURN_INTERRUPT,
         SESSION_RESUME,
@@ -164,13 +166,15 @@ def test_register_declares_all_runtimes_without_io(monkeypatch: pytest.MonkeyPat
     assert (CODEX_RUNTIME.kind, CODEX_RUNTIME.cli, CODEX_RUNTIME.label) == ("cli_codex", "codex", "Codex")
     assert CODEX_RUNTIME.usage_accounting == "subscription"
     assert CODEX_RUNTIME.capabilities == frozenset({
-        PROMPT_APPEND, TOOLS_INJECT, SUBAGENTS_DISABLE, TURN_INTERRUPT, SESSION_RESUME,
+        PROMPT_APPEND, TOOLS_INJECT, TOOLS_IMAGES, SUBAGENTS_DISABLE, TURN_INTERRUPT, SESSION_RESUME,
     })
     assert CODEX_RUNTIME.execution is not None and CODEX_RUNTIME.execution.takeover is None
 
     assert (CURSOR_RUNTIME.kind, CURSOR_RUNTIME.cli, CURSOR_RUNTIME.label) == ("cli_cursor", "cursor", "Cursor")
     assert CURSOR_RUNTIME.usage_accounting == "subscription"
-    assert CURSOR_RUNTIME.capabilities == frozenset({PROMPT_APPEND, TOOLS_INJECT, TURN_INTERRUPT, SESSION_RESUME})
+    assert CURSOR_RUNTIME.capabilities == frozenset({
+        PROMPT_APPEND, TOOLS_INJECT, TOOLS_IMAGES, TURN_INTERRUPT, SESSION_RESUME,
+    })
     assert CURSOR_RUNTIME.execution is not None and CURSOR_RUNTIME.execution.takeover is None
     assert (ANTIGRAVITY_RUNTIME.kind, ANTIGRAVITY_RUNTIME.cli) == ("cli_antigravity", "antigravity")
     assert ANTIGRAVITY_RUNTIME.usage_accounting == "subscription"
@@ -208,7 +212,7 @@ assert Path(ext_mod.__file__).resolve().is_relative_to(Path({str(checkout)!r}).r
 ext = ext_mod.create_extension()
 contributions = ExtensionContributions()
 ext.register(ExtensionRegistrar(
-    ExtensionManifest(extension_id="cli-agents", name="CLI Agents", version="0.1.0"),
+    ExtensionManifest(extension_id="cli-agents", name="CLI Agents", version="0.1.1"),
     contributions,
 ))
 assert [(owner, decl.kind, decl.cli) for owner, decl in contributions.session_runtimes] == [
@@ -253,6 +257,7 @@ from src.extension_api import (
     SESSION_RESUME,
     SUBAGENTS_DISABLE,
     TERMINAL_TAKEOVER,
+    TOOLS_IMAGES,
     TOOLS_INJECT,
     TURN_INTERRUPT,
     CoreRuntime,
@@ -278,6 +283,7 @@ async def scenario():
     assert entry.declaration.capabilities == frozenset({{
         PROMPT_APPEND,
         TOOLS_INJECT,
+        TOOLS_IMAGES,
         SUBAGENTS_DISABLE,
         TURN_INTERRUPT,
         SESSION_RESUME,
@@ -299,7 +305,9 @@ async def scenario():
     assert (cursor.declaration.cli, cursor.declaration.label, cursor.declaration.usage_accounting) == (
         "cursor", "Cursor", "subscription",
     )
-    assert cursor.declaration.capabilities == frozenset({{PROMPT_APPEND, TOOLS_INJECT, TURN_INTERRUPT, SESSION_RESUME}})
+    assert cursor.declaration.capabilities == frozenset({{
+        PROMPT_APPEND, TOOLS_INJECT, TOOLS_IMAGES, TURN_INTERRUPT, SESSION_RESUME,
+    }})
     antigravity = manager.session_runtime_registry.get("cli_antigravity")
     assert antigravity and antigravity.plugin_id == "cli-agents"
     assert (antigravity.declaration.cli, antigravity.declaration.label, antigravity.declaration.usage_accounting) == (

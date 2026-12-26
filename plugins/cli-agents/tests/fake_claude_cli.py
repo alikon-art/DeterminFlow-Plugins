@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import uuid
+from pathlib import Path
 
 VERSION = "2.1.286 (Claude Code)"
 
@@ -124,7 +125,7 @@ class FakeClaude:
                                "cache_creation_input_tokens": 0},
         }, **self._base()})
 
-    def tool_result(self, tool_use_id: str, text: str, is_error: bool = False) -> None:
+    def tool_result(self, tool_use_id: str, text: str | list[dict], is_error: bool = False) -> None:
         _emit({"type": "user", "parent_tool_use_id": None, "message": {
             "role": "user", "content": [{"type": "tool_result", "tool_use_id": tool_use_id,
                                          "content": text, "is_error": is_error}],
@@ -182,6 +183,13 @@ class FakeClaude:
                 time.sleep(0.05)
             self.assistant([{"type": "text", "text": "已被打断"}])
             self.result("已被打断")
+            return
+        if scenario == "tool-image":
+            self.assistant([{"type": "tool_use", "id": "call-1", "name": "mcp__determinflow__browser_screenshot", "input": {}}])
+            fixture = Path(__file__).with_name("fixtures") / "tool-images" / "claude.jsonl"
+            block = json.loads(fixture.read_text(encoding="utf-8"))
+            self.tool_result(block["tool_use_id"], block["content"], block["is_error"])
+            self.result("完成")
             return
         # basic：思考 + 正文 + DF 桥工具调用 + 结果 + 最终正文
         self.stream({"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": ""}})
