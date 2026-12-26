@@ -1,0 +1,129 @@
+/* DeterminFlow's df tokens, as in the public-api page; theme.js sets data-theme from Core's ?theme=. */
+:root {
+  --bg: #ffffff;
+  --raised: #ffffff;
+  --line: #e6e7eb;
+  --line-strong: #d3d6dc;
+  --tx: #17191e;
+  --tx2: #5a5f6a;
+  --tx3: #626776;
+  --hover: rgba(17, 19, 24, 0.05);
+  --accent-bg: #17191e;
+  --accent-tx: #ffffff;
+  --err: #c5352f;
+  --info: #226bc2;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #181818;
+  --raised: #303030;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --tx: #ececec;
+  --tx2: #b4b4b4;
+  --tx3: #989898;
+  --hover: rgba(255, 255, 255, 0.05);
+  --accent-bg: #e6e6e6;
+  --accent-tx: #181818;
+  --err: #f2776f;
+  --info: #63a8f0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--tx);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+button, input { font: inherit; color: inherit; }
+h1, p { margin: 0; }
+[hidden] { display: none !important; }
+
+.icon { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- every state but the running browser ---------- */
+.state {
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 12px;
+  padding: 24px 32px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.state h1 { max-width: 420px; font-size: 13px; font-weight: 600; }
+.detail { max-width: 420px; color: var(--tx2); font-variant-numeric: tabular-nums; }
+.notes { max-width: 420px; margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--tx2); font-size: 12px; text-align: left; }
+.progress { width: 220px; max-width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--line-strong); }
+.progress::-webkit-progress-bar { background: var(--line-strong); }
+.progress::-webkit-progress-value { background: var(--accent-bg); }
+.problem { color: var(--err); }
+.problem:empty { display: none; }
+.actions { display: flex; gap: 8px; }
+
+.button {
+  height: 30px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tx);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button:hover:not(:disabled) { background: var(--hover); }
+.button:disabled { cursor: wait; opacity: 0.55; }
+.button-accent { border-color: transparent; background: var(--accent-bg); color: var(--accent-tx); font-weight: 500; }
+.button-accent:hover:not(:disabled) { background: var(--accent-bg); opacity: 0.9; }
+.button-icon { width: 30px; padding: 0; justify-content: center; }
+.button-icon .icon { stroke-width: 3; }
+.button:focus-visible, .field:focus-visible, .menu button:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
+
+/* ---------- running browser ---------- */
+.running { height: 100%; display: flex; flex-direction: column; }
+.panel { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.panel iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+.problem-bar { flex: none; padding: 6px 10px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.bar { position: relative; flex: none; display: flex; align-items: center; gap: 6px; padding: 8px; }
+.problem-bar:empty + .bar { border-top: 1px solid var(--line); }
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  text-overflow: ellipsis;
+}
+.field::placeholder { color: var(--tx3); opacity: 1; }
+.field:focus-visible { outline-offset: -1px; }
+
+.menu {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% - 2px);
+  display: grid;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.menu button { height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; text-align: left; white-space: nowrap; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--hover); }
+.menu button:focus-visible { outline-offset: -2px; }

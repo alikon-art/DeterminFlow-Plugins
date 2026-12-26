@@ -1,0 +1,31 @@
+[extension]
+id = "browser"
+name = "浏览器"
+version = "0.1.0"
+api_version = "1"
+description = "让 Agent 操作本机真实的 Chrome：打开网页、读取内容、点击、填写和截图。需要 DeterminFlow 2.0.2 或更高版本。"
+backend = "determinflow_plugin_browser.backend.extension:create_extension"
+dependencies = []
+capabilities = ["api.routes", "agent.tools"]
+
+[resource_namespace]
+prefix = "browser"
+
+[installation]
+requirements = "requirements.txt"
+
+[page]
+label = "浏览器"
+static_dir = "ui"
+entrypoint = "index.html"
+show_in_details = false
+
+[right_pane]
+label = "浏览器"
+icon = "globe"
+
+[settings]
+schema = "settings.schema.json"
+title = "浏览器"
+description = "Agent 使用的浏览器程序。"
+section_id = "browser"

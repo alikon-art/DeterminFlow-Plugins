@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>浏览器</title>
+    <script src="./theme.js"></script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="state" class="state">
+      <h1 id="title" aria-live="polite"></h1>
+      <p id="detail" class="detail" hidden></p>
+      <ul id="notes" class="notes" hidden>
+        <li>使用你安装的 Chrome，登录状态与平时的 Chrome 分开保存。</li>
+        <li>截图会发送给会话所用模型的供应商。</li>
+        <li>浏览器运行时，这台电脑上的其他程序也能控制它。</li>
+      </ul>
+      <progress id="progress" class="progress" aria-labelledby="title" hidden></progress>
+      <p id="received" class="detail" hidden></p>
+      <p id="state-problem" class="problem" role="alert"></p>
+      <div class="actions">
+        <button id="cancel" class="button" type="button" hidden>取消</button>
+        <button id="action" class="button button-accent" type="button" hidden></button>
+      </div>
+    </main>
+
+    <main id="running" class="running" hidden>
+      <div id="panel" class="panel"></div>
+      <p id="input-problem" class="problem problem-bar" role="alert"></p>
+      <div class="bar">
+        <input id="text" class="field" type="text" aria-label="输入到网页" placeholder="点中网页输入框后，在这里打字"
+          autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" />
+        <button id="focus" class="button" type="button">
+          真实窗口
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+        </button>
+        <button id="more" class="button button-icon" type="button" aria-label="更多" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
+        </button>
+        <div id="menu" class="menu" role="menu" aria-labelledby="more" hidden>
+          <button id="release" type="button" role="menuitem" tabindex="-1">让给其他会话使用</button>
+          <button id="clear" type="button" role="menuitem" tabindex="-1">清除浏览器数据…</button>
+        </div>
+      </div>
+    </main>
+    <script src="./app.js" defer></script>
+  </body>
+</html>

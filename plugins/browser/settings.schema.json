@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "浏览器",
+  "description": "Agent 使用的浏览器程序。",
+  "type": "object",
+  "properties": {
+    "BROWSER_PATH": {
+      "type": "string",
+      "default": "",
+      "title": "浏览器程序路径",
+      "description": "留空时自动查找 Chrome；Windows 上没有 Chrome 时使用 Edge。"
+    }
+  }
+}

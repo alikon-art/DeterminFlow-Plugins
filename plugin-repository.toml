@@ -12,3 +12,7 @@ subdirectory = "plugins/public-api"
 [[plugins]]
 id = "cli-agents"
 subdirectory = "plugins/cli-agents"
+
+[[plugins]]
+id = "browser"
+subdirectory = "plugins/browser"
